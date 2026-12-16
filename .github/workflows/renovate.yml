@@ -21,6 +21,10 @@ on:
         description: 'Apply the shared preset to a repository that has no renovate.json yet'
         type: boolean
         default: false
+      preset:
+        description: 'Preset applied with preset-without-repo-config; a commit or tag after # tries a preset change before it is merged'
+        type: string
+        default: 'github>astrapi69/renovate-config'
       ignore-pause:
         description: 'Run on a repository although a release is being cut there (open release pull request or cut-off reached)'
         type: boolean
@@ -46,6 +50,7 @@ jobs:
       INPUT_REPOSITORIES: ${{ inputs.repositories }}
       INPUT_IGNORE_SCHEDULE: ${{ inputs.ignore-schedule }}
       INPUT_PRESET_WITHOUT_REPO_CONFIG: ${{ inputs.preset-without-repo-config }}
+      INPUT_PRESET: ${{ inputs.preset }}
       INPUT_IGNORE_PAUSE: ${{ inputs.ignore-pause }}
     steps:
       - name: Check out the repository
@@ -101,6 +106,7 @@ jobs:
             --argjson dry_run "$dry_run" \
             --argjson ignore_schedule "$ignore_schedule" \
             --argjson preset_only "$preset_only" \
+            --arg preset "${INPUT_PRESET:-github>astrapi69/renovate-config}" \
             '{
               platform: "github",
               onboarding: false,
@@ -108,7 +114,7 @@ jobs:
               repositories: ($repositories | split("\n")),
               dryRun: (if $dry_run then "full" else null end)
             }
-            + (if $preset_only then {extends: ["github>astrapi69/renovate-config"]} else {} end)
+            + (if $preset_only then {extends: [$preset]} else {} end)
             + (if $ignore_schedule then {force: {schedule: ["at any time"]}} else {} end)' \
             > renovate-global.json
           {
