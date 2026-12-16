@@ -17,12 +17,13 @@ other repository.
 
 What it sets:
 
-- **Ecosystems:** the `gradle` manager (build files and the version catalog), `gradle-wrapper` and `github-actions`.
-  GitHub Actions are pinned to the full commit SHA with the version as a comment
+- **Ecosystem:** the `github-actions` manager only. The Gradle wrapper and the version catalog are raised once per
+  cycle by the repository's make targets (`gradle-update`, `version-catalog-update`), which also write the checksums
+  and the dependency metadata a Renovate pull request could not. GitHub Actions are pinned to the full commit SHA with the version as a comment
   (`helpers:pinGitHubActionDigestsToSemver`).
 - **No cooldown:** `minimumReleaseAge` is not set, so an update is proposed as soon as it is released.
 - **Held back:** `gradle/actions` stays below v6, for licence reasons. The reason is written in the rule itself.
-- **Groups:** one pull request per ecosystem (`gradle dependencies`, `gradle wrapper`, `github actions`).
+- **Groups:** one pull request for the actions (`github actions`).
 - **Schedule:** Mondays between 00:00 and 08:59 UTC; the dependency dashboard is on.
 - **Pull requests:** titled `build(deps): ...`, no automerge, no emoji and no promotional footer in their text.
 
@@ -36,6 +37,8 @@ run can name others. Inputs of a manual run:
 - `repositories`: comma separated `owner/name`, instead of the list.
 - `ignore-schedule`: ignore the preset's schedule, so that a run outside its window proposes updates.
 - `preset-without-repo-config`: apply the preset to a repository that has no `renovate.json` yet.
+- `preset`: the preset `preset-without-repo-config` applies, by default this one; `github>astrapi69/renovate-config#<commit>`
+  tries a change of the preset before it is merged.
 - `ignore-pause`: run on a repository although a release is being cut there (next section).
 
 ### The pause during a release

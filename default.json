@@ -1,12 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": [
-    "Shared Renovate preset of the astrapi69 repositories. A repository extends it with 'github>astrapi69/renovate-config'.",
+    "Shared Renovate preset of the astrapi69 repositories. Only the GitHub Actions manager is enabled (maintainer decision of 2026-12-16): the Gradle wrapper and the version catalog are raised once per cycle by make gradle-update and make version-catalog-update, not by Renovate. A repository extends it with 'github>astrapi69/renovate-config'.",
     "No cooldown: minimumReleaseAge is not set (its default is null), so an update is proposed as soon as it is released.",
     "No automerge: a Renovate pull request is merged by hand after every required check is green."
   ],
   "extends": ["helpers:pinGitHubActionDigestsToSemver"],
-  "enabledManagers": ["gradle", "gradle-wrapper", "github-actions"],
+  "enabledManagers": ["github-actions"],
   "dependencyDashboard": {
     "enabled": true
   },
@@ -21,17 +21,7 @@
   "prBodyTemplate": "{{{header}}}{{{table}}}{{{warnings}}}{{{notes}}}{{{changelogs}}}{{{controls}}}",
   "packageRules": [
     {
-      "description": "One group per ecosystem: the build files and the version catalog.",
-      "matchManagers": ["gradle"],
-      "groupName": "gradle dependencies"
-    },
-    {
-      "description": "One group per ecosystem: the Gradle wrapper.",
-      "matchManagers": ["gradle-wrapper"],
-      "groupName": "gradle wrapper"
-    },
-    {
-      "description": "One group per ecosystem: GitHub Actions, pinned to the full commit SHA with the version as a comment.",
+      "description": "One group for the ecosystem: GitHub Actions, pinned to the full commit SHA with the version as a comment.",
       "matchManagers": ["github-actions"],
       "groupName": "github actions"
     },
