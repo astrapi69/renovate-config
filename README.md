@@ -36,6 +36,21 @@ run can name others. Inputs of a manual run:
 - `repositories`: comma separated `owner/name`, instead of the list.
 - `ignore-schedule`: ignore the preset's schedule, so that a run outside its window proposes updates.
 - `preset-without-repo-config`: apply the preset to a repository that has no `renovate.json` yet.
+- `ignore-pause`: run on a repository although a release is being cut there (next section).
+
+### The pause during a release
+
+Before Renovate starts, `scripts/release_pause.py` drops every repository in which a release is being cut, so that no
+dependency update lands between the cut-off and the tag. A repository is paused while
+
+- a pull request from a `release/*` branch is open, or
+- an open milestone has reached the cut-off written in its description (`Cut-off YYYY-MM-DD`, any letter case) and the
+  tag `RELEASE-<milestone title>` does not exist yet.
+
+The decision is a function of the open pull requests, the open milestones, the tags and today's date (UTC), and
+`tests/test_release_pause.py` covers both cases and their edges (the day of the cut-off, a cut-off ahead, a tag that
+ends the pause, a milestone without a cut-off). The tests run in `validate.yml` on every push and pull request. Each
+skipped repository and its reason appear in the job summary of the run.
 
 The run uses the secret `RENOVATE_TOKEN` when it is set, else the workflow's own `GITHUB_TOKEN`. Without the secret
 the scheduled run is a dry run and can only read. A run that opens pull requests needs that token; the maintainer

@@ -21,6 +21,10 @@ on:
         description: 'Apply the shared preset to a repository that has no renovate.json yet'
         type: boolean
         default: false
+      ignore-pause:
+        description: 'Run on a repository although a release is being cut there (open release pull request or cut-off reached)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,13 +46,37 @@ jobs:
       INPUT_REPOSITORIES: ${{ inputs.repositories }}
       INPUT_IGNORE_SCHEDULE: ${{ inputs.ignore-schedule }}
       INPUT_PRESET_WITHOUT_REPO_CONFIG: ${{ inputs.preset-without-repo-config }}
+      INPUT_IGNORE_PAUSE: ${{ inputs.ignore-pause }}
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Select the repositories
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != "schedule" ] && [ -n "$INPUT_REPOSITORIES" ]; then
+            printf '%s' "$INPUT_REPOSITORIES" | tr ',' '\n' | tr -d ' ' > repositories.selected
+          else
+            grep -v '^[[:space:]]*\(#\|$\)' repositories.txt > repositories.selected
+          fi
+          if [ ! -s repositories.selected ]; then
+            echo "No repositories selected." >&2
+            exit 1
+          fi
+          echo "### Release pause" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$EVENT_NAME" != "schedule" ] && [ "$INPUT_IGNORE_PAUSE" = "true" ]; then
+            cp repositories.selected repositories.run
+            echo "- pause ignored by the input ignore-pause" >> "$GITHUB_STEP_SUMMARY"
+          else
+            python3 scripts/release_pause.py repositories.selected repositories.run --summary "$GITHUB_STEP_SUMMARY"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.RENOVATE_TOKEN || github.token }}
+
       - name: Write the global configuration
+        id: configuration
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "schedule" ]; then
@@ -56,21 +84,18 @@ jobs:
             if [ "$TOKEN_IS_SET" = "true" ]; then dry_run=false; else dry_run=true; fi
             ignore_schedule=false
             preset_only=false
-            repositories=$(grep -v '^[[:space:]]*\(#\|$\)' repositories.txt)
           else
             dry_run="$INPUT_DRY_RUN"
             ignore_schedule="$INPUT_IGNORE_SCHEDULE"
             preset_only="$INPUT_PRESET_WITHOUT_REPO_CONFIG"
-            if [ -n "$INPUT_REPOSITORIES" ]; then
-              repositories=$(printf '%s' "$INPUT_REPOSITORIES" | tr ',' '\n' | tr -d ' ')
-            else
-              repositories=$(grep -v '^[[:space:]]*\(#\|$\)' repositories.txt)
-            fi
           fi
+          repositories=$(cat repositories.run)
           if [ -z "$repositories" ]; then
-            echo "No repositories to run on." >&2
-            exit 1
+            echo "Every selected repository is paused: nothing to run." >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
           jq -n \
             --arg repositories "$repositories" \
             --argjson dry_run "$dry_run" \
@@ -98,6 +123,7 @@ jobs:
           cat renovate-global.json
 
       - name: Run Renovate
+        if: steps.configuration.outputs.skip != 'true'
         uses: renovatebot/github-action@cd01a7e29b5091242878d716318b19d554f7ee30 # v48.0.3
         with:
           configurationFile: renovate-global.json
