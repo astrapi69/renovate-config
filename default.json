@@ -1,0 +1,43 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Shared Renovate preset of the astrapi69 repositories. A repository extends it with 'github>astrapi69/renovate-config'.",
+    "No cooldown: minimumReleaseAge is not set (its default is null), so an update is proposed as soon as it is released.",
+    "No automerge: a Renovate pull request is merged by hand after every required check is green."
+  ],
+  "extends": ["helpers:pinGitHubActionDigestsToSemver"],
+  "enabledManagers": ["gradle", "gradle-wrapper", "github-actions"],
+  "dependencyDashboard": true,
+  "schedule": ["* 0-8 * * 1"],
+  "timezone": "UTC",
+  "automerge": false,
+  "platformAutomerge": false,
+  "semanticCommits": "enabled",
+  "semanticCommitType": "build",
+  "semanticCommitScope": "deps",
+  "prFooter": "",
+  "prBodyTemplate": "{{{header}}}{{{table}}}{{{warnings}}}{{{notes}}}{{{changelogs}}}{{{controls}}}",
+  "packageRules": [
+    {
+      "description": "One group per ecosystem: the build files and the version catalog.",
+      "matchManagers": ["gradle"],
+      "groupName": "gradle dependencies"
+    },
+    {
+      "description": "One group per ecosystem: the Gradle wrapper.",
+      "matchManagers": ["gradle-wrapper"],
+      "groupName": "gradle wrapper"
+    },
+    {
+      "description": "One group per ecosystem: GitHub Actions, pinned to the full commit SHA with the version as a comment.",
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions"
+    },
+    {
+      "description": "gradle/actions is held below v6 for licence reasons (maintainer decision of 2026-11-20): from v6 on, the repository bundles the gradle-actions-caching component, which comes under separate terms of use. Remove this rule only on the maintainer's decision.",
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["gradle/actions", "gradle/actions/**"],
+      "allowedVersions": "/^v?[0-5](\\.|$)/"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+name: Renovate
+
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Dry run (full): log what Renovate would do, change nothing'
+        type: boolean
+        default: true
+      repositories:
+        description: 'Repositories to run on, comma separated (owner/name); empty: repositories.txt'
+        type: string
+        default: ''
+      ignore-schedule:
+        description: 'Ignore the preset schedule, so that a run outside its window proposes updates'
+        type: boolean
+        default: false
+      preset-without-repo-config:
+        description: 'Apply the shared preset to a repository that has no renovate.json yet'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TOKEN_IS_SET: ${{ secrets.RENOVATE_TOKEN != '' }}
+      EVENT_NAME: ${{ github.event_name }}
+      INPUT_DRY_RUN: ${{ inputs.dry-run }}
+      INPUT_REPOSITORIES: ${{ inputs.repositories }}
+      INPUT_IGNORE_SCHEDULE: ${{ inputs.ignore-schedule }}
+      INPUT_PRESET_WITHOUT_REPO_CONFIG: ${{ inputs.preset-without-repo-config }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Write the global configuration
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            # Without the maintainer's token the scheduled run can only read, so it is a dry run.
+            if [ "$TOKEN_IS_SET" = "true" ]; then dry_run=false; else dry_run=true; fi
+            ignore_schedule=false
+            preset_only=false
+            repositories=$(grep -v '^[[:space:]]*\(#\|$\)' repositories.txt)
+          else
+            dry_run="$INPUT_DRY_RUN"
+            ignore_schedule="$INPUT_IGNORE_SCHEDULE"
+            preset_only="$INPUT_PRESET_WITHOUT_REPO_CONFIG"
+            if [ -n "$INPUT_REPOSITORIES" ]; then
+              repositories=$(printf '%s' "$INPUT_REPOSITORIES" | tr ',' '\n' | tr -d ' ')
+            else
+              repositories=$(grep -v '^[[:space:]]*\(#\|$\)' repositories.txt)
+            fi
+          fi
+          if [ -z "$repositories" ]; then
+            echo "No repositories to run on." >&2
+            exit 1
+          fi
+          jq -n \
+            --arg repositories "$repositories" \
+            --argjson dry_run "$dry_run" \
+            --argjson ignore_schedule "$ignore_schedule" \
+            --argjson preset_only "$preset_only" \
+            '{
+              platform: "github",
+              onboarding: false,
+              requireConfig: (if $preset_only then "optional" else "required" end),
+              repositories: ($repositories | split("\n")),
+              dryRun: (if $dry_run then "full" else null end)
+            }
+            + (if $preset_only then {extends: ["github>astrapi69/renovate-config"]} else {} end)
+            + (if $ignore_schedule then {force: {schedule: ["at any time"]}} else {} end)' \
+            > renovate-global.json
+          {
+            echo "### Renovate run"
+            echo "- event: $EVENT_NAME"
+            echo "- dry run: $dry_run"
+            echo "- own token (RENOVATE_TOKEN) set: $TOKEN_IS_SET"
+            echo "- ignore schedule: $ignore_schedule"
+            echo "- preset without repository config: $preset_only"
+            echo "- repositories: $(printf '%s' "$repositories" | tr '\n' ' ')"
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat renovate-global.json
+
+      - name: Run Renovate
+        uses: renovatebot/github-action@cd01a7e29b5091242878d716318b19d554f7ee30 # v48.0.3
+        with:
+          configurationFile: renovate-global.json
+          renovate-version: 45.39.0
+          token: ${{ secrets.RENOVATE_TOKEN || github.token }}
+        env:
+          LOG_LEVEL: debug
