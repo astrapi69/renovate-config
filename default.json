@@ -10,7 +10,7 @@
   "dependencyDashboard": {
     "enabled": true
   },
-  "schedule": ["* 0-8 * * 1"],
+  "schedule": ["* * * * 1"],
   "timezone": "UTC",
   "automerge": false,
   "platformAutomerge": false,
