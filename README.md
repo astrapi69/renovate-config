@@ -25,7 +25,7 @@ What it sets:
 - **Held back:** `gradle/actions` stays below v6, for licence reasons. The reason is written in the rule itself.
 - **Groups:** one pull request for the actions (`github actions`).
 - **Schedule:** Mondays between 00:00 and 08:59 UTC; the dependency dashboard is on.
-- **Pull requests:** titled `build(deps): ...`, no automerge, no emoji and no promotional footer in their text.
+- **Pull requests:** opened as drafts, titled `build(deps): ...`, no automerge, no emoji and no promotional footer in their text.
 
 ## The run
 
