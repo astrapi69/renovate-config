@@ -24,7 +24,9 @@ What it sets:
 - **No cooldown:** `minimumReleaseAge` is not set, so an update is proposed as soon as it is released.
 - **Held back:** `gradle/actions` stays below v6, for licence reasons. The reason is written in the rule itself.
 - **Groups:** one pull request for the actions (`github actions`).
-- **Schedule:** Mondays between 00:00 and 08:59 UTC; the dependency dashboard is on.
+- **Schedule:** Mondays, the whole day in UTC, since GitHub can start a scheduled run hours late: planned for 03:17,
+  the first two started at 10:45 (2026-12-21) and 11:43 (2026-12-28). `tests/test_schedule_window.py` holds the window
+  and the workflow's cron line together. The dependency dashboard is on.
 - **Pull requests:** titled `build(deps): ...`, no automerge, no emoji and no promotional footer in their text.
 
 ## The run
