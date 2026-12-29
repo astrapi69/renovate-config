@@ -27,7 +27,7 @@ What it sets:
 - **Schedule:** Mondays, the whole day in UTC, since GitHub can start a scheduled run hours late: planned for 03:17,
   the first two started at 10:45 (2026-12-21) and 11:43 (2026-12-28). `tests/test_schedule_window.py` holds the window
   and the workflow's cron line together. The dependency dashboard is on.
-- **Pull requests:** titled `build(deps): ...`, no automerge, no emoji and no promotional footer in their text.
+- **Pull requests:** opened as drafts, titled `build(deps): ...`, no automerge, no emoji and no promotional footer in their text.
 
 ## The run
 

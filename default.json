@@ -12,6 +12,7 @@
   },
   "schedule": ["* * * * 1"],
   "timezone": "UTC",
+  "draftPR": true,
   "automerge": false,
   "platformAutomerge": false,
   "semanticCommits": "enabled",
